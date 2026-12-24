@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一站式建材外贸私有化 CRM 暨经销商合作管理系统建设方案书</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #ea580c;
+      --accent-light: #fff7ed;
+      --success: #059669;
+      --success-light: #ecfdf5;
+      --warning: #d97706;
+      --warning-light: #fffbeb;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.7;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      max-width: 1360px;
+      margin: 0 auto;
+      gap: 28px;
+      padding: 24px 24px 64px;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 24px;
+      height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      box-shadow: var(--shadow);
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      padding-bottom: 14px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-brand .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+    }
+
+    .toc-list {
+      list-style: none;
+      flex: 1;
+    }
+
+    .toc-list li {
+      margin-bottom: 4px;
+    }
+
+    .toc-list a {
+      display: block;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .toc-list a:hover,
+    .toc-list a.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .sidebar-actions {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-print {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .btn-print:hover { background: var(--primary-dark); }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Hero Cover */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 44px 44px 38px;
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(30, 58, 138, 0.22);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      top: -80px;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 30px;
+      line-height: 1.3;
+      font-weight: 800;
+      margin-bottom: 14px;
+      letter-spacing: -0.3px;
+    }
+
+    .hero-sub {
+      font-size: 15.5px;
+      color: rgba(255, 255, 255, 0.86);
+      max-width: 760px;
+      margin-bottom: 26px;
+    }
+
+    .hero-meta {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .hero-meta-item .label {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.68);
+      margin-bottom: 3px;
+    }
+
+    .hero-meta-item .val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Section Card */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 34px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .section h2 {
+      font-size: 21px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .section h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section h3::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    p { margin-bottom: 12px; color: var(--text); }
+
+    /* Pain Points Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .card-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .card-box.highlight {
+      background: var(--primary-light);
+      border-color: #bfdbfe;
+    }
+
+    .card-box.warn {
+      background: var(--accent-light);
+      border-color: #fed7aa;
+    }
+
+    .card-box.success {
+      background: var(--success-light);
+      border-color: #a7f3d0;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .badge-blue { background: var(--primary-light); color: var(--primary); }
+    .badge-orange { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Callout */
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-light);
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+
+    .callout.accent {
+      border-left-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    /* Visual Architecture Diagram */
+    .arch-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      background: #fafcff;
+      margin: 18px 0;
+    }
+
+    .arch-zone {
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .arch-zone-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arch-nodes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .arch-node {
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.05);
+    }
+
+    .arch-node .icon {
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+
+    .arch-node .name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .arch-node .sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .arch-arrow-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px 0 14px;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .arch-access-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 14px;
+    }
+
+    .arch-access-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    /* Visual Flowchart Component (100% Offline, Print-Safe) */
+    .flow-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 14px 0 22px;
+    }
+
+    .flow-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 145px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .flow-step.orange { border-top-color: var(--accent); }
+    .flow-step.green { border-top-color: var(--success); }
+    .flow-step.red { border-top-color: var(--danger); }
+
+    .flow-step .step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .flow-step.orange .step-tag { color: var(--accent); }
+    .flow-step.green .step-tag { color: var(--success); }
+    .flow-step.red .step-tag { color: var(--danger); }
+
+    .flow-step .step-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .flow-step .step-detail {
+      font-size: 12.2px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      color: #94a3b8;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .branch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .branch-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+
+    .branch-item strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    /* Config pill list */
+    .config-list {
+      list-style: none;
+      margin: 6px 0 0;
+    }
+
+    .config-list li {
+      position: relative;
+      padding-left: 16px;
+      margin-bottom: 5px;
+      font-size: 13.2px;
+    }
+
+    .config-list li::before {
+      content: "•";
+      position: absolute;
+      left: 4px;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 18px 0 8px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .layout { flex-direction: column; }
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+      }
+      .toc-list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .hero-meta, .arch-nodes, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3, .branch-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .hero { padding: 28px 22px; }
+      .hero h1 { font-size: 22px; }
+      .section { padding: 22px 18px; }
+      .grid-2, .arch-access-row, .hero-meta, .arch-nodes { grid-template-columns: 1fr; }
+      .flow-arrow { display: none; }
+    }
+
+    /* Print / PDF Styles */
+    @media print {
+      body { background: #fff; font-size: 12.5px; }
+      .sidebar { display: none !important; }
+      .layout { display: block; max-width: 100%; padding: 0; }
+      .hero {
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        page-break-after: avoid;
+      }
+      .section {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 16px;
+        padding: 20px 22px;
+        page-break-inside: avoid;
+      }
+      .flow-card, .arch-box, .table-wrap {
+        page-break-inside: avoid;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="dot"></span>
+        <span>私有化外贸 CRM 方案书</span>
+      </div>
+      <ul class="toc-list">
+        <li><a href="#sec-1">一、项目背景与核心痛点</a></li>
+        <li><a href="#sec-2">二、为何选择本地主机定制</a></li>
+        <li><a href="#sec-3">三、本地部署与防泄密方案</a></li>
+        <li><a href="#sec-4">四、角色权限与数据隔离</a></li>
+        <li><a href="#sec-5">五、一期核心功能清单</a></li>
+        <li><a href="#sec-6">六、四大核心业务流程图</a></li>
+        <li><a href="#sec-7">七、二期升级规划蓝图</a></li>
+        <li><a href="#sec-8">八、项目实施与交付保障</a></li>
+      </ul>
+      <div class="sidebar-actions">
+        <button class="btn-print" onclick="window.print()">🖨️ 打印 / 导出 PDF</button>
+      </div>
+    </aside>
+
+    <!-- Main Document -->
+    <main class="main">
+      <!-- Hero Cover -->
+      <header class="hero">
+        <div class="hero-badge">私有化独立部署 · 专属定制方案</div>
+        <h1>一站式建材外贸私有化 CRM<br />暨经销商合作管理系统建设方案书</h1>
+        <p class="hero-sub">
+          专为面向非洲市场的一站式建材（瓷砖、卫浴、灯具、硬软装）外贸团队量身打造——数据 100% 落户公司自有主机，彻底解决 20 人团队防撞单、多品类备货装柜履约、以及外部投流经销商透明分成管理难题。
+        </p>
+        <div class="hero-meta">
+          <div class="hero-meta-item">
+            <div class="label">适用团队规模</div>
+            <div class="val">内部 20 人 + 外部经销商</div>
+          </div>
+          <div class="hero-meta-item">
+            <div class="label">核心业务场景</div>
+            <div class="val">非洲建材 · 展厅选品 · 装柜出口</div>
+          </div>
+          <div class="hero-meta-item">
+            <div class="label">部署模式</div>
+            <div class="val">公司自有主机 · 本地私有化</div>
+          </div>
+          <div class="hero-meta-item">
+            <div class="label">建设策略</div>
+            <div class="val">一期核心落地 + 二期平滑扩展</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Section 1 -->
+      <section class="section" id="sec-1">
+        <div class="section-header">
+          <span class="section-num">01</span>
+          <h2>项目背景与核心痛点诊断</h2>
+        </div>
+        <p>
+          贵司主营<strong>一站式建材（瓷砖、卫浴、灯具、硬装及配套软装）</strong>出口，核心客户集中于<strong>非洲区域</strong>，获客来源涵盖 Facebook / Instagram 社媒投流发文、老客户转介以及外部区域经销商合作带客。当前缺乏统一内部管理系统，已面临四大核心痛点：
+        </p>
+        <div class="grid-2">
+          <div class="card-box warn">
+            <div class="card-title">🔒 痛点 1：客户资料安全顾虑重</div>
+            <div class="card-desc">担心使用第三方在线 SaaS 系统（如公有云 CRM）导致自家客户资料外泄；同时业务员用个人手机/表格跟单，离职极易带走客户资源。</div>
+          </div>
+          <div class="card-box warn">
+            <div class="card-title">⚔️ 痛点 2：20 人团队撞单与抢客内耗</div>
+            <div class="card-desc">同一非洲买家常通过 FB、Ins、WhatsApp 或展厅到访重复询盘，缺乏强查重与归属保护，导致内部互相抢客户、扯皮；部分客户长期无人跟进被浪费。</div>
+          </div>
+          <div class="card-box warn">
+            <div class="card-title">🚢 痛点 3：多品类备货与装柜节点难控</div>
+            <div class="card-desc">从邀约选品、收订金、瓷砖/卫浴/灯具多厂备货集货，到货齐催尾款、订柜装柜、非洲目的港提货，周期长、环节多，老板难以一眼看清每单齐套与回款进度。</div>
+          </div>
+          <div class="card-box warn">
+            <div class="card-title">🤝 痛点 4：经销商合作分成缺乏信任抓手</div>
+            <div class="card-desc">总部提供平台与展厅，外部经销商负责异地投流带客。若无独立隔离端口与透明分成台账，总部怕泄密、经销商怕被私吞客户或隐瞒成交额。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2 -->
+      <section class="section" id="sec-2">
+        <div class="section-header">
+          <span class="section-num">02</span>
+          <h2>为什么选择“公司本地主机私有化定制”？</h2>
+        </div>
+        <p>相比直接采购市面上的通用公有云外贸 SaaS（如询盘云等），定制私有化部署在<strong>数据主权、业务贴合度与长期成本</strong>上具有压倒性优势：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 18%;">对比维度</th>
+                <th style="width: 38%;">市面公有云外贸 SaaS（如询盘云）</th>
+                <th style="width: 44%;">本方案：公司本地主机私有化定制</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>数据归属权</strong></td>
+                <td>客户资料存放在第三方厂商云端服务器，续费受制于人</td>
+                <td><span class="badge badge-green">100% 自主掌控</span> 数据完全存储在贵司办公室自有主机硬盘内，第三方零接触</td>
+              </tr>
+              <tr>
+                <td><strong>业务贴合度</strong></td>
+                <td>偏标准化欧美营销（重 Google SEO），无建材多品类备货装柜与经销商分成模块</td>
+                <td><span class="badge badge-blue">量身定制</span> 专为非洲建材展厅选品、集货装柜与外部经销商双归属分成打造</td>
+              </tr>
+              <tr>
+                <td><strong>规则灵活度</strong></td>
+                <td>固定流程，难以贴合公司独有的管理制度</td>
+                <td>公海回收天数、经销商锁客期与分成基数全部做成<strong>后台配置项</strong>，老板随时可调</td>
+              </tr>
+              <tr>
+                <td><strong>长期成本</strong></td>
+                <td>按年按账号席位持续收取高额年费（通常数万元/年）</td>
+                <td><strong>一次建设、永久自有</strong>，无按年递增的软件租金</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 3 -->
+      <section class="section" id="sec-3">
+        <div class="section-header">
+          <span class="section-num">03</span>
+          <h2>本地主机私有化部署与数据防泄密方案</h2>
+        </div>
+        <p>
+          为兼顾<strong>“客户资料不出公司（数据私有）”</strong>与<strong>“业务员在线联系客户、外部经销商在线报备”</strong>的刚性需求，系统采用 <strong>“数据 100% 落贵司办公室自有主机 + 加密通道远程访问”</strong> 的混合安全架构：
+        </p>
+
+        <!-- Architecture Diagram -->
+        <div class="arch-box">
+          <div class="arch-zone">
+            <div class="arch-zone-title">🏢 贵司办公室本地机房 / 办公区（数据 100% 私有，不上任何第三方云）</div>
+            <div class="arch-nodes">
+              <div class="arch-node">
+                <div class="icon">🖥️</div>
+                <div class="name">客户自购实体主机</div>
+                <div class="sub">商用服务器 / 静音主机<br />RAID 1 双盘镜像防损坏</div>
+              </div>
+              <div class="arch-node">
+                <div class="icon">🗄️</div>
+                <div class="name">CRM 系统 + 私有库</div>
+                <div class="sub">全部客户/订单/水单数据<br />仅存于本地加密硬盘</div>
+              </div>
+              <div class="arch-node">
+                <div class="icon">🔋</div>
+                <div class="name">UPS 不间断电源</div>
+                <div class="sub">防止办公室意外断电<br />保障数据库安全关机</div>
+              </div>
+              <div class="arch-node">
+                <div class="icon">💾</div>
+                <div class="name">每日自动本地备份</div>
+                <div class="sub">凌晨定时加密备份至<br />外接硬盘或公司 NAS</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-arrow-row">
+            <span>⬆⬇ 局域网毫秒级直连</span>
+            <span>⬆⬇ HTTPS 加密穿透通道（仅转发流量，中转节点不存任何数据）</span>
+          </div>
+
+          <div class="arch-access-row">
+            <div class="arch-access-card">
+              <div class="card-title">👥 公司内部 20 人团队（电脑 / 展厅 iPad）</div>
+              <div class="card-desc">在公司直接走内网访问，速度极快；支持一键跳转 WhatsApp 联系海外客户，全站自动叠加防拍屏暗水印。</div>
+            </div>
+            <div class="arch-access-card">
+              <div class="card-title">🌍 外勤人员 & 外部各地经销商（独立加密入口）</div>
+              <div class="card-desc">通过 HTTPS 加密域名远程登录，经销商严格锁定在独立隔离视图内，仅能报备与查看自己名下客户进度。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-box highlight">
+            <div class="card-title">🖥️ 硬件采购建议（客户自购，产权完全自有）</div>
+            <ul class="config-list">
+              <li><strong>主机参考配置</strong>：商用塔式服务器或高性能迷你主机（Intel i5/i7 或 Xeon、32GB 内存、2 块 1TB/2TB 企业级硬盘做 RAID 1 镜像），预算约 5,000–8,000 元。</li>
+              <li><strong>配套配件</strong>：小型 UPS 断电保护电源（约 300–500 元）+ 1 块外接备份硬盘。</li>
+            </ul>
+          </div>
+          <div class="card-box success">
+            <div class="card-title">🛡️ 内部防员工泄密四重管控</div>
+            <ul class="config-list">
+              <li><strong>号码脱敏</strong>：列表自动隐藏 WhatsApp/手机中间 4 位，点查看强制写日志。</li>
+              <li><strong>禁止导出</strong>：普通业务员、主管、经销商均无权导出 Excel 客户底表。</li>
+              <li><strong>页面暗水印</strong>：全站背景叠加上线人姓名+工号+日期，防手机拍屏。</li>
+              <li><strong>审计留痕</strong>：查看号码、删改记录、归属变更全留痕，老板随时追溯。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4 -->
+      <section class="section" id="sec-4">
+        <div class="section-header">
+          <span class="section-num">04</span>
+          <h2>角色权限与数据隔离矩阵</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>角色名称</th>
+                <th>数据可见范围</th>
+                <th>核心操作权限</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>老板 / 超级管理员</strong></td>
+                <td>全公司全部数据</td>
+                <td>后台参数配置（公海/分成规则）、撞单最终仲裁、全量经营报表、数据导出与备份管理</td>
+              </tr>
+              <tr>
+                <td><strong>销售主管</strong></td>
+                <td>销售团队全部数据</td>
+                <td>公共社媒线索分配、撞单申诉审批、公海客户调配、下属跟进督导</td>
+              </tr>
+              <tr>
+                <td><strong>内部业务员</strong></td>
+                <td>仅自己私海 + 公海池（脱敏）</td>
+                <td>录入/查重/领客、写跟进、展厅选品建单、发起撞单申诉；<span class="badge badge-red">禁止导出</span></td>
+              </tr>
+              <tr>
+                <td><strong>跟单 / 仓储专员</strong></td>
+                <td>已付订金及之后的订单</td>
+                <td>更新瓷砖/卫浴/灯具等品类备货齐套状态、登记订柜/装柜/船期/提单信息</td>
+              </tr>
+              <tr>
+                <td><strong>财务人员</strong></td>
+                <td>收款与经销商结算数据</td>
+                <td>核销客户订金/尾款并上传水单、审核打款经销商分成、导出财务对账单</td>
+              </tr>
+              <tr>
+                <td><strong>外部经销商</strong></td>
+                <td><span class="badge badge-orange">仅限自己报备/名下客户</span></td>
+                <td>提交客户报备、查看名下客户脱敏进度（到访/订金/装柜）、核对分成账单与水单</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 5 -->
+      <section class="section" id="sec-5">
+        <div class="section-header">
+          <span class="section-num">05</span>
+          <h2>一期核心功能模块清单（立即上线，直击痛点）</h2>
+        </div>
+        <p>一期优先落地 <strong>6 大核心模块</strong>，其中<strong>公海回收规则</strong>与<strong>经销商锁客/分成规则</strong>全部做成后台灵活配置项，无需改代码即可随公司制度随时调整。</p>
+
+        <h3>模块 1：系统管理与灵活参数配置中心</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width:8%;">编号</th><th style="width:26%;">子功能</th><th style="width:10%;">优先级</th><th>核心功能说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1.1</td>
+                <td><strong>组织架构与权限（RBAC）</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>支持多部门、6 类角色细粒度权限隔离；员工离职一键禁用账号并批量交接名下客户。</td>
+              </tr>
+              <tr>
+                <td>1.2</td>
+                <td><strong>公海/私海规则配置</strong><br /><span class="badge badge-blue">后台可配置</span></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>老板可随时在后台自由配置：① 每人私海未成交上限（如 80/100 人）；② 新客首跟时限（如 3 天未跟掉公海）；③ 意向客未跟回收天数（如 15/30 天）及提前预警天数；④ 掉公海后原业务员冷却期（如 7 天）；⑤ 付订金/成交客户保护期（默认永久）。</td>
+              </tr>
+              <tr>
+                <td>1.3</td>
+                <td><strong>经销商锁客与分成配置</strong><br /><span class="badge badge-blue">后台可配置</span></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>支持按全局或单个经销商配置：① 客户报备锁客保护期（如 90/180/365 天/永久）；② 分成基数（<strong>按订单实收额 % / 按订单毛利 % / 按阶梯业绩 / 单笔手工约定</strong>）；③ 分成解锁节点（订金锁定预计分成，尾款/装柜解锁可结算）。</td>
+              </tr>
+              <tr>
+                <td>1.4</td>
+                <td><strong>安全管控与自动备份</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>联系方式脱敏开关、页面暗水印、敏感操作审计日志、本地主机每日凌晨定时加密备份。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>模块 2：多渠道线索与统一分配中心</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width:8%;">编号</th><th style="width:26%;">子功能</th><th style="width:10%;">优先级</th><th>核心功能说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2.1</td>
+                <td><strong>多渠道线索汇集</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>支持手动录入、FB/Ins 广告表 Excel 批量导入、老客户转介登记、外部经销商报备汇入。</td>
+              </tr>
+              <tr>
+                <td>2.2</td>
+                <td><strong>公共线索池与分发</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>公司公共社媒线索统一入池，支持主管手动指派或系统轮询自动派发；超时未接收自动收回重派。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>模块 3：客户管理与防撞单核心（一期最高优先级）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width:8%;">编号</th><th style="width:26%;">子功能</th><th style="width:10%;">优先级</th><th>核心功能说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>3.1</td>
+                <td><strong>多维度标准化强查重</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>自动去空格、统一国家区号，对 <strong>WhatsApp 号、手机号、邮箱、FB/Ins ID、公司名</strong> 实时查重；命中他人私海直接拦截并脱敏提示归属人。</td>
+              </tr>
+              <tr>
+                <td>3.2</td>
+                <td><strong>双归属客户全景档案</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>客户档案同时记录 <strong><code>渠道归属（经销商/老客推荐人）</code></strong> 与 <strong><code>跟单归属（内部业务员）</code></strong>；含非洲国家、目的港、意向建材品类、多联系人。</td>
+              </tr>
+              <tr>
+                <td>3.3</td>
+                <td><strong>展厅来访查重登记</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>客户邀约到访或现场进展厅时，输入 WA/手机号一键查重核验归属，杜绝展厅现场抢单。</td>
+              </tr>
+              <tr>
+                <td>3.4</td>
+                <td><strong>跟进时间轴 + WA 快捷建联</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>按时间轴沉淀每次沟通、支持上传 WhatsApp 截图/选品照片/报价附件；内置 <code>wa.me</code> 一键唤起 WhatsApp 聊天。</td>
+              </tr>
+              <tr>
+                <td>3.5</td>
+                <td><strong>私海保护与公海流转</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>严格按后台【配置项 1.2】自动执行到期预警、超期掉公海、冷却期限制与公海领取。</td>
+              </tr>
+              <tr>
+                <td>3.6</td>
+                <td><strong>撞单申诉与主管仲裁</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>遇争议时业务员上传带时间戳的聊天截图发起申诉；主管仲裁支持<strong>维持原判、变更归属、或设为联合跟单（按比例拆分业绩）</strong>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>模块 4：一站式建材商机与备货装柜履约</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width:8%;">编号</th><th style="width:26%;">子功能</th><th style="width:10%;">优先级</th><th>核心功能说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>4.1</td>
+                <td><strong>建材专属 8 阶段漏斗</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>新线索 → 已建联 → 邀约/展厅选品 → 报价议价 → 已收订金·备货中 → 货齐待付尾款 → 已收尾款·订柜装柜 → 已发运/目的港提货。</td>
+              </tr>
+              <tr>
+                <td>4.2</td>
+                <td><strong>多品类备货齐套跟踪</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>订单下拆分子项（瓷砖、卫浴、灯具、软装等），仓储/跟单逐项更新“采购中/已到仓”，全部齐套后自动提醒业务员通知客户付尾款。</td>
+              </tr>
+              <tr>
+                <td>4.3</td>
+                <td><strong>收款节点核销（订金/尾款）</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>记录合同总额、订金收款、尾款收款（客户提款）及财务确认凭证；尾款到账高亮提示“可安排装柜”。</td>
+              </tr>
+              <tr>
+                <td>4.4</td>
+                <td><strong>订柜与海运追踪</strong></td>
+                <td><span class="badge badge-orange">P1</span></td>
+                <td>登记柜型（20GP/40HQ/拼柜）、装柜日期、柜号、船公司、提单号（B/L）、非洲目的港及预计到港时间。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>模块 5：经销商合作与分成结算中心</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width:8%;">编号</th><th style="width:26%;">子功能</th><th style="width:10%;">优先级</th><th>核心功能说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>5.1</td>
+                <td><strong>经销商独立端（严格隔离）</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>独立账号登录，仅见自己报备的客户、脱敏进度与分成账单，无法看到总部和其他经销商数据。</td>
+              </tr>
+              <tr>
+                <td>5.2</td>
+                <td><strong>客户报备与锁客保护</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>经销商填写客户 WA/手机号及引流截图报备，全库查重通过后锁定 <code>渠道归属</code> 并按【配置项 1.3】生效锁客期。</td>
+              </tr>
+              <tr>
+                <td>5.3</td>
+                <td><strong>受控进度透明看板</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>经销商实时查看客户节点（已建联/到展厅/付订金/备货中/付尾款装柜），隐藏总部工厂采购底价。</td>
+              </tr>
+              <tr>
+                <td>5.4</td>
+                <td><strong>分成自动核算与结算台账</strong></td>
+                <td><span class="badge badge-red">P0</span></td>
+                <td>按【配置项 1.3】自动计算：订金到账生成预计分成 → 尾款到账/装柜解锁可结算 → 财务打款上传水单 → 经销商端核对确认。</td>
+              </tr>
+              <tr>
+                <td>5.5</td>
+                <td><strong>专属推广留资链接</strong></td>
+                <td><span class="badge badge-orange">P1</span></td>
+                <td>为每位经销商生成专属表单链接（带渠道参数），非洲客户填表后自动归属该经销商。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>模块 6：老板驾驶舱与经营报表</h3>
+        <div class="grid-3">
+          <div class="card-box">
+            <div class="card-title">📊 经营总览看板 <span class="badge badge-red">P0</span></div>
+            <div class="card-desc">今日新增线索、各阶段商机数、本月已收订金/尾款总额、货齐待催尾款与待装柜订单预警。</div>
+          </div>
+          <div class="card-box">
+            <div class="card-title">🏆 业绩与渠道排行 <span class="badge badge-orange">P1</span></div>
+            <div class="card-desc">内部 20 人跟进量/转化率/成单额排行；FB/Ins/老客转介/各区域经销商获客转化对比。</div>
+          </div>
+          <div class="card-box">
+            <div class="card-title">💰 财务与分成汇总 <span class="badge badge-orange">P1</span></div>
+            <div class="card-desc">应收尾款一览表、各经销商累计成单额、已结算分成、待结算分成明细表。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Workflows -->
+      <section class="section" id="sec-6">
+        <div class="section-header">
+          <span class="section-num">06</span>
+          <h2>四大核心业务流程图</h2>
+        </div>
+
+        <!-- Flow 1 -->
+        <div class="flow-card">
+          <div class="flow-title">
+            <span>流程 A：客户录入、多维强查重与撞单仲裁流程</span>
+            <span class="badge badge-red">防抢客核心</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-tag">Step 1</div>
+              <div class="step-name">线索获取 / 展厅来访</div>
+              <div class="step-detail">输入客户 WhatsApp、手机号、邮箱或 FB/Ins ID</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+              <div class="step-tag">Step 2</div>
+              <div class="step-name">号码自动标准化</div>
+              <div class="step-detail">自动去除空格、横杠，统一非洲国家区号格式</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step orange">
+              <div class="step-tag">Step 3</div>
+              <div class="step-name">全库实时强查重</div>
+              <div class="step-detail">同步比对总部私海、公海池及所有经销商报备库</div>
+            </div>
+          </div>
+          <div class="branch-grid">
+            <div class="branch-item" style="border-left: 3px solid var(--success);">
+              <strong style="color: var(--success);">✅ 情况 1：无重复（全新客户）</strong>
+              校验私海容量未超限 → 建档成功，自动锁定 <code>跟单归属 = 当前业务员</code>，启动首跟倒计时。
+            </div>
+            <div class="branch-item" style="border-left: 3px solid var(--primary);">
+              <strong style="color: var(--primary);">🔄 情况 2：命中公海池客户</strong>
+              系统提示该客户在公海池（确认不在冷却期内）→ 业务员一键领取进入自己私海跟进。
+            </div>
+            <div class="branch-item" style="border-left: 3px solid var(--danger);">
+              <strong style="color: var(--danger);">⛔ 情况 3：命中他人私海（硬拦截）</strong>
+              禁止新建，仅脱敏显示“张*于某日录入”。若有争议可上传带时间戳聊天截图<strong>发起撞单申诉</strong>，由主管仲裁（维持 / 改派 / 联合跟单分业绩）。
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 2 -->
+        <div class="flow-card">
+          <div class="flow-title">
+            <span>流程 B：私海保护与公海自动流转流程</span>
+            <span class="badge badge-blue">全部天数后台可配置</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-tag">进入私海</div>
+              <div class="step-name">首跟时限校验</div>
+              <div class="step-detail">配置天数内（如 3 天）未写首条跟进 → 自动退回公海</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+              <div class="step-tag">日常跟进</div>
+              <div class="step-name">超期预警提醒</div>
+              <div class="step-detail">连续 N 天（如 15 天）无实质跟进，提前 3 天站内信预警</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step orange">
+              <div class="step-tag">自动回收</div>
+              <div class="step-name">掉入公海 + 冷却期</div>
+              <div class="step-detail">预警期仍未跟进则释放公海；原业务员进入配置冷却期（如 7 天）不可领回</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step green">
+              <div class="step-tag">成交保护</div>
+              <div class="step-name">付订金永久保护</div>
+              <div class="step-detail">财务核销订金后自动转为永久保护客户，不再受公海回收限制</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 3 -->
+        <div class="flow-card">
+          <div class="flow-title">
+            <span>流程 C：非洲一站式建材成交、备货集货与装柜履约流程</span>
+            <span class="badge badge-green">贴合建材实操</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-tag">阶段 1-3</div>
+              <div class="step-name">建联 → 邀约选品 → 议价</div>
+              <div class="step-detail">WhatsApp 建联，邀约展厅选品，上传报价单记录谈价过程</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step orange">
+              <div class="step-tag">阶段 4</div>
+              <div class="step-name">收订金 · 启动备货</div>
+              <div class="step-detail">财务确认订金入账，订单拆分为瓷砖 / 卫浴 / 灯具 / 软装子项备货</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+              <div class="step-tag">阶段 5-6</div>
+              <div class="step-name">货齐提醒 → 付尾款</div>
+              <div class="step-detail">仓储逐项勾选到仓齐套，系统提醒商定装柜时间并通知客户付尾款</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step green">
+              <div class="step-tag">阶段 7-8</div>
+              <div class="step-name">订柜装柜 → 目的港提货</div>
+              <div class="step-detail">财务核销尾款后录入柜号、船期、提单号；船抵非洲港口客户自提完成</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow 4 -->
+        <div class="flow-card">
+          <div class="flow-title">
+            <span>流程 D：外部经销商报备锁客与合作分成结算流程</span>
+            <span class="badge badge-orange">透明合作 · 规则可配</span>
+          </div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-tag">Step 1</div>
+              <div class="step-name">经销商投流报备</div>
+              <div class="step-detail">在独立端提交客户 WA + 截图（或通过专属推广表单自动录入）</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step orange">
+              <div class="step-tag">Step 2</div>
+              <div class="step-name">查重锁客 + 双归属</div>
+              <div class="step-detail">全库查重通过后锁定 <code>渠道归属</code>（按配置生效锁客期），总部指派内部业务员承接</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+              <div class="step-tag">Step 3</div>
+              <div class="step-name">进度透明 + 订金计提</div>
+              <div class="step-detail">经销商实时看关键进度；客户付订金后按配置规则生成“预计分成”</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step green">
+              <div class="step-tag">Step 4</div>
+              <div class="step-name">尾款装柜 → 结算打款</div>
+              <div class="step-detail">尾款到账/装柜后解锁“可结算”，财务打款上传水单，经销商端同步核对</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Phase 2 Roadmap -->
+      <section class="section" id="sec-7">
+        <div class="section-header">
+          <span class="section-num">07</span>
+          <h2>二期升级规划蓝图（预留架构接口，平滑扩展）</h2>
+        </div>
+        <div class="callout">
+          <strong>设计原则：</strong>一期建设计划将提前预留标准 API 与数据结构，确保一期快速上线见效、控制初期投入；待团队跑顺核心流程后，可按需无缝叠加以下二期自动化与智能提效模块：
+        </div>
+        <div class="grid-2">
+          <div class="card-box">
+            <div class="card-title">📡 1. 社媒广告线索自动同步（FB / Ins API）</div>
+            <div class="card-desc">直接对接 Meta Lead Ads 官方接口，非洲客户在 Facebook / Instagram 广告表单留资后，<strong>秒级自动同步</strong>进公司本地主机线索池，自动查重并秒级派发，彻底告别人工导表延迟。</div>
+          </div>
+          <div class="card-box">
+            <div class="card-title">💬 2. WhatsApp Web 浏览器侧边栏插件</div>
+            <div class="card-desc">业务员在电脑端使用官方网页版 WhatsApp 沟通时，右侧自动弹出自家 CRM 侧边栏：实时识别客户归属、一键将聊天记录与图片同步归档至公司本地主机（低封号风险、零学习门槛）。</div>
+          </div>
+          <div class="card-box">
+            <div class="card-title">📦 3. 建材 SKU 产品库与智能报价 / 装箱单</div>
+            <div class="card-desc">建立瓷砖、卫浴、灯具标准产品库（型号、实拍图、单价、箱规体积 CBM、毛重）；展厅选品后一键生成中英文 PDF 报价单/PI，并自动核算总体积（智能预估 20GP/40HQ 装柜率）生成 Packing List。</div>
+          </div>
+          <div class="card-box">
+            <div class="card-title">🤖 4. AI 外贸赋能与展厅移动端升级</div>
+            <div class="card-desc">接入大模型提供非洲常用语种（英/法/葡/阿语）精准翻译与话术润色、客户背景 AI 调研；同步推出展厅 iPad / 手机轻应用，支持带客选品时现场拍照直接挂载客户选品清单。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 8: Implementation -->
+      <section class="section" id="sec-8">
+        <div class="section-header">
+          <span class="section-num">08</span>
+          <h2>项目实施路线与交付保障</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 16%;">实施阶段</th>
+                <th style="width: 48%;">核心工作内容</th>
+                <th style="width: 36%;">阶段交付物</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>阶段 1：需求与原型</strong></td>
+                <td>逐项确认字段口径、公海/分成配置项逻辑及各角色页面交互</td>
+                <td>《需求规格说明书》、可点击交互原型</td>
+              </tr>
+              <tr>
+                <td><strong>阶段 2：研发与内测</strong></td>
+                <td>完成一期 6 大核心模块开发、权限隔离测试与防撞单并发压测</td>
+                <td>系统测试版（供核心人员提前试跑）</td>
+              </tr>
+              <tr>
+                <td><strong>阶段 3：本地主机部署</strong></td>
+                <td>协助贵司完成办公室主机选型采购，部署系统、内网直连、加密远程通道及自动备份策略</td>
+                <td>本地私有化生产环境、运维与备份手册</td>
+              </tr>
+              <tr>
+                <td><strong>阶段 4：培训与上线</strong></td>
+                <td>对老板、主管、20 名业务员、财务、跟单及首批经销商分角色培训，导入历史老客底表</td>
+                <td>分角色操作手册/视频、正式切换上线</td>
+              </tr>
+              <tr>
+                <td><strong>阶段 5：售后与质保</strong></td>
+                <td>提供上线后专人响应支持、系统缺陷免费修复及定期数据备份巡检</td>
+                <td>系统质保服务承诺书</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="footer">
+        一站式建材外贸私有化 CRM 暨经销商合作管理系统建设方案书 · 支持浏览器直接打开或点击左侧「打印 / 导出 PDF」归档发送
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Smooth active TOC highlight on scroll
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.toc-list a');
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            navLinks.forEach((link) => {
+              link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+            });
+          }
+        });
+      },
+      { rootMargin: '-15% 0px -70% 0px' }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+  </script>
+</body>
+</html>

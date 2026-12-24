@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated workspace user profile and active role preview state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "pattern": "^(boss|manager|sales|merchandiser|finance|dealer)$" },
+        "activeRole": { "type": "string", "pattern": "^(boss|manager|sales|merchandiser|finance|dealer)$" },
+        "activeStaffId": { "type": "string", "maxLength": 128 },
+        "activeDealerId": { "type": "string", "maxLength": 128 },
+        "staffCode": { "type": "string", "maxLength": 40 },
+        "department": { "type": "string", "maxLength": 80 },
+        "isWorkspaceAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "System Settings",
+      "description": "Configurable public-pool, anti-collision, dealer lock/commission, and security settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "privatePoolLimit": { "type": "number" },
+        "firstFollowDays": { "type": "number" },
+        "inactiveDropDays": { "type": "number" },
+        "warningBeforeDropDays": { "type": "number" },
+        "cooldownDays": { "type": "number" },
+        "depositPermanentProtect": { "type": "boolean" },
+        "dealerLockDays": { "type": "number" },
+        "defaultCommissionType": { "type": "string", "pattern": "^(revenue_pct|gross_margin_pct|tiered|custom)$" },
+        "defaultCommissionRate": { "type": "number" },
+        "maskPhoneNumbers": { "type": "boolean" },
+        "watermarkEnabled": { "type": "boolean" },
+        "autoBackupEnabled": { "type": "boolean" },
+        "backupTime": { "type": "string", "maxLength": 16 },
+        "leadAssignTimeoutHours": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "companyName", "privatePoolLimit", "firstFollowDays", "inactiveDropDays", "cooldownDays", "dealerLockDays"]
+    },
+    "TeamMember": {
+      "title": "Team Member",
+      "description": "Internal staff member across the 20-person building materials export team.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "staffCode": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "pattern": "^(boss|manager|sales|merchandiser|finance)$" },
+        "department": { "type": "string", "maxLength": 80 },
+        "regionFocus": { "type": "string", "maxLength": 80 },
+        "language": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "roundRobinOrder": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "name", "staffCode", "role", "active", "createdAt"]
+    },
+    "Dealer": {
+      "title": "External Dealer",
+      "description": "Regional ad-running partner who submits customer reports for revenue-share commissions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "partnerCode": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 120 },
+        "contactPerson": { "type": "string", "maxLength": 80 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "country": { "type": "string", "maxLength": 80 },
+        "region": { "type": "string", "maxLength": 80 },
+        "lockDays": { "type": "number" },
+        "commissionType": { "type": "string", "pattern": "^(revenue_pct|gross_margin_pct|tiered|custom)$" },
+        "commissionRate": { "type": "number" },
+        "referralSlug": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "pattern": "^(active|paused)$" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "partnerCode", "name", "country", "lockDays", "commissionType", "commissionRate", "status", "createdAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Multi-channel inquiry from FB/Ins ads, referrals, manual entry, or dealer reports.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "pattern": "^(facebook|instagram|referral|dealer_report|dealer_form|manual)$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "whatsappNormalized": { "type": "string", "maxLength": 32 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "socialId": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 80 },
+        "destinationPort": { "type": "string", "maxLength": 80 },
+        "categories": { "type": "array" },
+        "status": { "type": "string", "pattern": "^(unassigned|assigned|converted|invalid)$" },
+        "assignedStaffId": { "type": "string", "maxLength": 128 },
+        "assignedStaffName": { "type": "string", "maxLength": 80 },
+        "channelOwnerType": { "type": "string", "pattern": "^(hq_ads|referral|dealer|organic)$" },
+        "channelOwnerId": { "type": "string", "maxLength": 128 },
+        "channelOwnerName": { "type": "string", "maxLength": 120 },
+        "referrerCustomerId": { "type": "string", "maxLength": 128 },
+        "assignedAt": { "type": "string", "maxLength": 64 },
+        "acceptDeadlineAt": { "type": "string", "maxLength": 64 },
+        "invalidReason": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "source", "customerName", "whatsapp", "status", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Dual-ownership African building-materials buyer record with anti-collision protection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "customerCode": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 120 },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "whatsappNormalized": { "type": "string", "maxLength": 32 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "phoneNormalized": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "socialId": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 80 },
+        "destinationPort": { "type": "string", "maxLength": 80 },
+        "preferredCategories": { "type": "array" },
+        "contacts": { "type": "array" },
+        "poolStatus": { "type": "string", "pattern": "^(private|public)$" },
+        "salesOwnerId": { "type": "string", "maxLength": 128 },
+        "salesOwnerName": { "type": "string", "maxLength": 80 },
+        "coSalesOwnerId": { "type": "string", "maxLength": 128 },
+        "coSalesOwnerName": { "type": "string", "maxLength": 80 },
+        "splitRatio": { "type": "string", "maxLength": 32 },
+        "channelOwnerType": { "type": "string", "pattern": "^(hq_ads|referral|dealer|organic)$" },
+        "channelOwnerId": { "type": "string", "maxLength": 128 },
+        "channelOwnerName": { "type": "string", "maxLength": 120 },
+        "dealerLockUntil": { "type": "string", "maxLength": 64 },
+        "referrerCustomerId": { "type": "string", "maxLength": 128 },
+        "stage": { "type": "number" },
+        "estimatedValueUsd": { "type": "number" },
+        "depositPaid": { "type": "boolean" },
+        "permanentProtected": { "type": "boolean" },
+        "lastFollowAt": { "type": "string", "maxLength": 64 },
+        "firstFollowedAt": { "type": "string", "maxLength": 64 },
+        "followUpWarning": { "type": "boolean" },
+        "droppedFromStaffId": { "type": "string", "maxLength": 128 },
+        "cooldownUntil": { "type": "string", "maxLength": 64 },
+        "showroomVisited": { "type": "boolean" },
+        "showroomVisitDate": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "customerCode", "name", "whatsapp", "poolStatus", "stage", "createdAt"]
+    },
+    "FollowUp": {
+      "title": "Follow-Up Record",
+      "description": "Timeline interaction log with WhatsApp screenshot/quote attachment metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "staffId": { "type": "string", "maxLength": 128 },
+        "staffName": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "pattern": "^(whatsapp|call|showroom_visit|quote|sample|system)$" },
+        "content": { "type": "string", "maxLength": 2000 },
+        "nextFollowDate": { "type": "string", "maxLength": 64 },
+        "attachmentLabel": { "type": "string", "maxLength": 160 },
+        "attachmentDataUrl": { "type": "string", "maxLength": 400000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "customerId", "staffName", "type", "content", "createdAt"]
+    },
+    "Dispute": {
+      "title": "Collision Dispute",
+      "description": "Sales collision appeal and manager arbitration decision record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "maskedContact": { "type": "string", "maxLength": 64 },
+        "existingOwnerId": { "type": "string", "maxLength": 128 },
+        "existingOwnerName": { "type": "string", "maxLength": 80 },
+        "appellantStaffId": { "type": "string", "maxLength": 128 },
+        "appellantStaffName": { "type": "string", "maxLength": 80 },
+        "evidenceSummary": { "type": "string", "maxLength": 1500 },
+        "evidenceTimestamp": { "type": "string", "maxLength": 64 },
+        "evidenceImageUrl": { "type": "string", "maxLength": 400000 },
+        "status": { "type": "string", "pattern": "^(pending|upheld|reassigned|joint_split)$" },
+        "decisionNote": { "type": "string", "maxLength": 1000 },
+        "splitRatio": { "type": "string", "maxLength": 32 },
+        "decidedBy": { "type": "string", "maxLength": 80 },
+        "decidedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "customerId", "appellantStaffName", "evidenceSummary", "status", "createdAt"]
+    },
+    "Order": {
+      "title": "Building Materials Order",
+      "description": "Multi-category export order tracking procurement readiness, deposit/balance vouchers, and container shipping.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "orderNo": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 80 },
+        "destinationPort": { "type": "string", "maxLength": 80 },
+        "salesOwnerId": { "type": "string", "maxLength": 128 },
+        "salesOwnerName": { "type": "string", "maxLength": 80 },
+        "coSalesOwnerId": { "type": "string", "maxLength": 128 },
+        "splitRatio": { "type": "string", "maxLength": 32 },
+        "channelOwnerId": { "type": "string", "maxLength": 128 },
+        "channelOwnerName": { "type": "string", "maxLength": 120 },
+        "stage": { "type": "number" },
+        "contractAmountUsd": { "type": "number" },
+        "costAmountUsd": { "type": "number" },
+        "depositAmountUsd": { "type": "number" },
+        "depositPaid": { "type": "boolean" },
+        "depositPaidAt": { "type": "string", "maxLength": 64 },
+        "depositVoucherNo": { "type": "string", "maxLength": 80 },
+        "balanceAmountUsd": { "type": "number" },
+        "balancePaid": { "type": "boolean" },
+        "balancePaidAt": { "type": "string", "maxLength": 64 },
+        "balanceVoucherNo": { "type": "string", "maxLength": 80 },
+        "procurementItems": { "type": "array" },
+        "allGoodsArrived": { "type": "boolean" },
+        "containerType": { "type": "string", "maxLength": 24 },
+        "containerNo": { "type": "string", "maxLength": 40 },
+        "loadingDate": { "type": "string", "maxLength": 32 },
+        "shippingLine": { "type": "string", "maxLength": 80 },
+        "blNumber": { "type": "string", "maxLength": 64 },
+        "etaDate": { "type": "string", "maxLength": 32 },
+        "shippingStatus": { "type": "string", "pattern": "^(preparing|ready_for_balance|booked|loaded|shipped|arrived_port|completed)$" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "orderNo", "customerId", "customerName", "contractAmountUsd", "shippingStatus", "createdAt"]
+    },
+    "Settlement": {
+      "title": "Dealer Commission Settlement",
+      "description": "Automatic dealer revenue-share ledger from deposit estimate to balance-unlocked payout.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dealerId": { "type": "string", "maxLength": 128 },
+        "dealerName": { "type": "string", "maxLength": 120 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNo": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "contractAmountUsd": { "type": "number" },
+        "grossMarginUsd": { "type": "number" },
+        "commissionType": { "type": "string", "pattern": "^(revenue_pct|gross_margin_pct|tiered|custom)$" },
+        "commissionRate": { "type": "number" },
+        "commissionAmountUsd": { "type": "number" },
+        "status": { "type": "string", "pattern": "^(estimated_on_deposit|payable_on_balance|paid)$" },
+        "payoutVoucherNo": { "type": "string", "maxLength": 80 },
+        "payoutDate": { "type": "string", "maxLength": 64 },
+        "payoutNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "dealerId", "dealerName", "orderId", "orderNo", "commissionAmountUsd", "status", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "Security Audit Log",
+      "description": "Server-written immutable log of sensitive operations (contact reveal, export, collision block, arbitration, backup).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 64 },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetLabel": { "type": "string", "maxLength": 160 },
+        "detail": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "actorName", "actorRole", "action", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Authenticated user profile and workspace role configuration."
+    },
+    "/system_settings/{settingId}": {
+      "schema": "SystemSettings",
+      "description": "Workspace configurable rules for public pool, dealer commission, and data security."
+    },
+    "/team_members/{memberId}": {
+      "schema": "TeamMember",
+      "description": "Internal organization roster for RBAC, round-robin lead routing, and handover."
+    },
+    "/dealers/{dealerId}": {
+      "schema": "Dealer",
+      "description": "External regional dealers with independent lock periods and commission configs."
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Multi-channel leads pool including FB/Ins imports, referrals, and partner forms."
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Core dual-ownership customer records with anti-collision protection."
+    },
+    "/follow_ups/{followUpId}": {
+      "schema": "FollowUp",
+      "description": "Customer communication timeline records and attachments."
+    },
+    "/disputes/{disputeId}": {
+      "schema": "Dispute",
+      "description": "Sales collision appeals and manager arbitration records."
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Export building materials orders, multi-category readiness, payments, and containers."
+    },
+    "/settlements/{settlementId}": {
+      "schema": "Settlement",
+      "description": "Dealer commission settlement ledger tied to order deposit and balance milestones."
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Server-only immutable audit log for compliance and anti-leak traceability."
+    }
+  }
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>恒建通外贸建材私有化 CRM 系统操作手册（全角色图文版）</title>
+  <style>
+    :root { --primary: #1d4ed8; --ink: #0f172a; --muted: #475569; --border: #e2e8f0; --bg: #f8fafc; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); background: var(--bg); line-height: 1.7; padding: 28px 20px 64px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .hero { background: linear-gradient(135deg, #0f172a, #1d4ed8); color: #fff; border-radius: 16px; padding: 36px 40px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+    .hero h1 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+    .hero p { font-size: 14px; opacity: 0.9; max-width: 720px; }
+    .btn-print { background: #fff; color: #1e3a8a; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 26px 30px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+    h2 { font-size: 19px; color: #0f172a; border-left: 4px solid var(--primary); padding-left: 12px; margin-bottom: 16px; }
+    h3 { font-size: 15.5px; color: #1e3a8a; margin: 20px 0 8px; }
+    p, li { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    ul, ol { padding-left: 20px; margin-bottom: 12px; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; margin: 10px 0 16px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; }
+    th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+    .shot { margin: 14px 0 22px; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; }
+    .shot img { width: 100%; display: block; }
+    .shot figcaption { padding: 8px 14px; background: #f8fafc; font-size: 12.5px; color: #475569; border-top: 1px solid var(--border); font-weight: 600; }
+    code { background: #eff6ff; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+    @media print { .btn-print { display: none; } body { background: #fff; padding: 0; } .card, .shot { break-inside: avoid; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1>恒建通 · 一站式建材外贸私有化 CRM 系统操作手册</h1>
+        <p>面向非洲市场一站式建材（瓷砖/卫浴/灯具/软装）20 人外贸团队与外部合作经销商 · 100% 本地硬盘存储、离线可用、6 大角色实操全图文指南</p>
+      </div>
+      <button class="btn-print" onclick="window.print()">打印 / 导出 PDF 手册</button>
+    </header>
+
+    <section class="card">
+      <h2>一、本机拉取源码与一键启动（macOS）</h2>
+      <p>在 Mac 终端执行以下两行命令，即可将全部源码、数据引擎、操作手册及演示视频拉取到 <code>/Users/ben/Documents/ben/crm</code> 并自动启动打开浏览器：</p>
+      <pre>git clone https://github.com/bensir666/1221CRM.git /Users/ben/Documents/ben/crm
+cd /Users/ben/Documents/ben/crm &amp;&amp; ./start-mac.sh</pre>
+      <p>默认服务地址：<code>http://localhost:8080</code>，本地业务数据自动持久化于 <code>data/crm_db.json</code>，重启不丢失。</p>
+    </section>
+
+    <section class="card">
+      <h2>二、6 大角色测试账号与权限矩阵（密码均为 123456）</h2>
+      <table>
+        <thead>
+          <tr><th>角色</th><th>登录账号</th><th>对应身份</th><th>核心可见范围与防泄密控制</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>老板 / 超管</strong></td><td><code>boss</code></td><td>陈总（总经办）</td><td>全量数据、公海/分成后台配置、离职交接、底表导出、全量备份、一键切换 6 角色视角</td></tr>
+          <tr><td><strong>销售主管</strong></td><td><code>manager</code></td><td>林志强（外贸一部）</td><td>全销售团队、FB/Ins 线索导入与轮询派单、公海巡检、撞单仲裁（禁止导出客户底表）</td></tr>
+          <tr><td><strong>内部业务员</strong></td><td><code>sales1</code> / <code>sales2</code></td><td>张伟 / 李娜</td><td>仅自己私海 + 脱敏公海池；5 维强查重录客、展厅核验、写跟进、发申诉（禁止导出）</td></tr>
+          <tr><td><strong>跟单 / 仓储</strong></td><td><code>warehouse</code></td><td>赵建国（仓储部）</td><td>仅已付订金订单、多品类备货齐套流转、40HQ/20GP 订柜装柜与提单追踪（隐藏底价）</td></tr>
+          <tr><td><strong>财务人员</strong></td><td><code>finance</code></td><td>吴雅琴（财务部）</td><td>核销订金/尾款水单、审核打款经销商分成、导出财务对账单（禁止导出客户底表）</td></tr>
+          <tr><td><strong>外部经销商</strong></td><td><code>dealer_ng</code> / <code>dealer_ke</code></td><td>尼日利亚 / 肯尼亚渠道</td><td>严格隔离独立端：仅见名下客户脱敏进度与分成水单、提交报备锁客、复制专属推广链接</td></tr>
+        </tbody>
+      </table>
+      <figure class="shot">
+        <img src="screenshots/01_login_6roles.png" alt="6大角色登录页" />
+        <figcaption>图 1：本地私有化登录主页（支持账号密码登录及 6 类角色一键快速切换测试）</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <h2>三、核心模块实操与实景截图</h2>
+
+      <h3>1. 老板驾驶舱与全局经营报表</h3>
+      <p>实时掌握累计合同额、已收订金/尾款、8 阶段建材商机漏斗、货齐催尾款与撞单预警、20 人团队业绩排行及各经销商待结算汇总。</p>
+      <figure class="shot">
+        <img src="screenshots/02_boss_dashboard.png" alt="老板驾驶舱" />
+        <figcaption>图 2：老板驾驶舱与经营报表</figcaption>
+      </figure>
+
+      <h3>2. 多渠道线索池与自动轮询派单</h3>
+      <p>支持 Facebook/Instagram 广告表 CSV 批量导入（自动过滤库中重复老客）、老客户转介与经销商专属链接自动入池；主管可一键均衡轮询或按语种/非洲区域手动指派。</p>
+      <figure class="shot">
+        <img src="screenshots/03_manager_leads.png" alt="线索分配中心" />
+        <figcaption>图 3：多渠道线索池、批量导入与派单中心</figcaption>
+      </figure>
+
+      <h3>3. 客户防撞单核心、展厅来访核验与主管仲裁（最高优先级）</h3>
+      <p>全库自动标准化非洲区号（如尼日利亚本地 <code>0803 882 4195</code> 自动识别为 <code>+2348038824195</code>），命中他人私海执行硬拦截并仅脱敏展示原归属人姓氏（如 <code>张*</code>）；遇争议可提交聊天时间戳发起撞单申诉，主管可裁定维持原判、改派归属或联合跟单按比例拆分业绩。</p>
+      <figure class="shot">
+        <img src="screenshots/04_sales_customers_dedup.png" alt="双归属私海客户管理" />
+        <figcaption>图 4：双归属客户全景列表（渠道归属 + 跟单归属 · 列表脱敏 · 暗水印）</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="screenshots/05_showroom_dedup_block.png" alt="展厅来访硬拦截" />
+        <figcaption>图 5：佛山展厅来访强查重核验台（命中他人私海硬拦截并写入审计日志）</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="screenshots/06_manager_disputes.png" alt="撞单申诉与主管仲裁" />
+        <figcaption>图 6：撞单申诉与主管仲裁中心（支持联合跟单 60%/40% 业绩拆分）</figcaption>
+      </figure>
+
+      <h3>4. 一站式建材多品类备货齐套与装柜海运履约</h3>
+      <p>订单拆分为瓷砖、卫浴、灯具、定制柜/软装等工厂备货子项，仓储专员逐项点击流转至「已到齐入仓」，全部齐套后自动标红提示「货齐待付尾款」；尾款入账后解锁 40HQ/20GP 订柜、柜号、船公司、提单号（B/L）与非洲目的港 ETA 追踪。</p>
+      <figure class="shot">
+        <img src="screenshots/07_warehouse_orders.png" alt="多品类备货与装柜履约" />
+        <figcaption>图 7：一站式建材多品类备货齐套清单与订柜装柜追踪</figcaption>
+      </figure>
+
+      <h3>5. 财务核销、外部经销商隔离端与专属推广表单</h3>
+      <p>订金入账自动锁定客户永久保护并按配置规则计提经销商预计分成；尾款入账自动解锁为可结算；财务打款上传水单后，经销商在独立隔离端实时核对进度与水单，且可通过专属带参表单（<code>?partner_id=xxx</code>）自动锁定海外投流客户。</p>
+      <figure class="shot">
+        <img src="screenshots/08_finance_settlements.png" alt="经销商分成结算台账" />
+        <figcaption>图 8：经销商分成自动核算与财务打款水单台账</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="screenshots/11_dealer_isolated_portal.png" alt="外部经销商独立端" />
+        <figcaption>图 9：外部经销商严格隔离独立视图（隐藏总部采购成本与其他渠道）</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="screenshots/12_public_partner_form.png" alt="专属推广留资表单" />
+        <figcaption>图 10：非洲买家专属推广留资落地页（中英双语 · 自动归属渠道）</figcaption>
+      </figure>
+
+      <h3>6. 后台灵活规则配置与不可篡改安全审计中心</h3>
+      <p>老板可随时修改公海回收天数、锁客期、分成模式、脱敏与暗水印策略，执行离职一键交接与全量数据备份，并追溯每一笔查看号码、导出拦截与仲裁审计记录。</p>
+      <figure class="shot">
+        <img src="screenshots/09_boss_rules_config.png" alt="全局规则配置" />
+        <figcaption>图 11：老板后台灵活业务规则配置中心</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="screenshots/10_security_audit_logs.png" alt="安全审计日志" />
+        <figcaption>图 12：服务端不可篡改安全审计日志与全量备份导出</figcaption>
+      </figure>
+    </section>
+  </div>
+</body>
+</html>

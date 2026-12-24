@@ -1,0 +1,469 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - users/{uid}: uid (string <=128, immutable), email (string <=200), displayName (string <=120), role/activeRole (enum), activeStaffId/activeDealerId/staffCode/department (string), isWorkspaceAdmin (bool), createdAt/updatedAt (string). Server-only writes via Admin SDK.
+// - system_settings/{settingId}: settingId MUST equal 'settings_' + request.auth.uid; ownerId (string <=128, immutable), companyName (string <=120), integer pool/lock/timeout thresholds, commissionType/commissionRate, boolean security toggles, backupTime (string <=16), updatedAt (string <=64).
+// - team_members/{memberId}: ownerId (string <=128, immutable), name (string <=80), staffCode (string <=32, immutable), email (string <=160), role (enum), department/regionFocus/language (string <=80), active (bool), roundRobinOrder (int), createdAt (string <=64, immutable).
+// - dealers/{dealerId}: Server-only creation via POST /api/dealers (enforcing global referralSlug uniqueness); ownerId (immutable), partnerCode (immutable), referralSlug (immutable), lockDays (int 1..3650), commissionType (enum), commissionRate (number 0..100).
+// - leads/{leadId}: ownerId (immutable), source (enum, immutable), customerName (string <=120), bounded contact/country/notes/invalidReason fields, categories (list <=10), status (enum), createdAt (immutable).
+// - customers/{customerId}: Server-only creation/dedup/pool-transfer/ownership/payment-protection via Admin SDK. All 39 fields explicitly typed & size-bounded in isValidCustomer. Client updates limited to follow-up & stage fields on private customers only.
+// - follow_ups/{followUpId}: Append-only by workspace owner with customerId FK path-segment safety & ownership verification.
+// - disputes/{disputeId}: Server-only creation & arbitration via Admin SDK; readable only by workspace owner.
+// - orders/{orderId}: Created by workspace owner with unpaid initial state (depositPaid==false, balancePaid==false, allGoodsArrived==false, shippingStatus=='preparing', stage==4, empty vouchers) and customerId FK ownership verification. Client updates limited to procurement & shipping fields; all financial/payment fields locked immutable.
+// - settlements/{settlementId}: Server-only financial ledger via Admin SDK; readable only by workspace owner.
+// - audit_logs/{logId}: Server-only immutable security audit log; readable only by workspace owner.
+//
+// Access Matrix:
+// - users/{uid}: get: isOwner(uid); list/create/update/delete: false.
+// - system_settings/{settingId}: get: isDocOwner() && settingId == 'settings_' + request.auth.uid; list: isDocOwner(); create/update: owner & deterministic settingId == 'settings_' + request.auth.uid with isValidSystemSettings & immutable ownerId; delete: false.
+// - team_members/{memberId}: get/list: isDocOwner(); create/update: owner with isValidTeamMember & immutable ownerId/staffCode/createdAt; delete: false.
+// - dealers/{dealerId}: get/list: isDocOwner(); create: false (server-only global slug uniqueness); update: owner with isValidDealer & immutable ownerId/partnerCode/referralSlug/createdAt; delete: false.
+// - leads/{leadId}: get/list: isDocOwner(); create: owner with status=='unassigned' & isValidLead; update: owner -> transition from ['unassigned','assigned'] to 'invalid' with non-empty invalidReason only; delete: false.
+// - customers/{customerId}: get/list: isDocOwner(); create/delete: false; update: owner on private customers only -> follow-up/stage fields only with isValidCustomer & locked ownership/pool/payment fields.
+// - follow_ups/{followUpId}: get/list: isDocOwner(); create: owner with safe FK customerId existence/ownership check & isValidFollowUp; update/delete: false.
+// - disputes/{disputeId}: get/list: isDocOwner(); create/update/delete: false.
+// - orders/{orderId}: get/list: isDocOwner(); create: owner with safe FK customerId ownership check, unpaid initial flags, & isValidOrder; update: owner -> procurement/shipping/stage fields only with locked financial/payment fields; delete: false.
+// - settlements/{settlementId}: get/list: isDocOwner(); create/update/delete: false.
+// - audit_logs/{logId}: get/list: isDocOwner(); create/update/delete: false.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isCreatingOwnDoc() {
+      return isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isSafeDocIdSegment(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen && !val.matches('.*[/].*');
+    }
+
+    function isCommissionType(val) {
+      return val is string && (val == 'revenue_pct' || val == 'gross_margin_pct' || val == 'tiered' || val == 'custom');
+    }
+
+    function isValidSystemSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyName', 'privatePoolLimit', 'firstFollowDays',
+          'inactiveDropDays', 'warningBeforeDropDays', 'cooldownDays',
+          'depositPermanentProtect', 'dealerLockDays', 'defaultCommissionType',
+          'defaultCommissionRate', 'maskPhoneNumbers', 'watermarkEnabled',
+          'autoBackupEnabled', 'backupTime', 'leadAssignTimeoutHours'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyName', 'privatePoolLimit', 'firstFollowDays',
+          'inactiveDropDays', 'warningBeforeDropDays', 'cooldownDays',
+          'depositPermanentProtect', 'dealerLockDays', 'defaultCommissionType',
+          'defaultCommissionRate', 'maskPhoneNumbers', 'watermarkEnabled',
+          'autoBackupEnabled', 'backupTime', 'leadAssignTimeoutHours', 'updatedAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.companyName, 1, 120)
+        && data.privatePoolLimit is int && data.privatePoolLimit >= 5 && data.privatePoolLimit <= 5000
+        && data.firstFollowDays is int && data.firstFollowDays >= 1 && data.firstFollowDays <= 90
+        && data.inactiveDropDays is int && data.inactiveDropDays >= 2 && data.inactiveDropDays <= 365
+        && data.warningBeforeDropDays is int && data.warningBeforeDropDays >= 1 && data.warningBeforeDropDays <= 60
+        && data.cooldownDays is int && data.cooldownDays >= 0 && data.cooldownDays <= 180
+        && data.depositPermanentProtect is bool
+        && data.dealerLockDays is int && data.dealerLockDays >= 1 && data.dealerLockDays <= 3650
+        && isCommissionType(data.defaultCommissionType)
+        && data.defaultCommissionRate is number && data.defaultCommissionRate >= 0 && data.defaultCommissionRate <= 100
+        && data.maskPhoneNumbers is bool
+        && data.watermarkEnabled is bool
+        && data.autoBackupEnabled is bool
+        && isBoundedString(data.backupTime, 1, 16)
+        && data.leadAssignTimeoutHours is int && data.leadAssignTimeoutHours >= 1 && data.leadAssignTimeoutHours <= 720
+        && isOptionalBoundedString(data, 'updatedAt', 64);
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'staffCode', 'email', 'role', 'department',
+          'regionFocus', 'language', 'active', 'roundRobinOrder', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'staffCode', 'email', 'role', 'department',
+          'regionFocus', 'language', 'active', 'roundRobinOrder', 'createdAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.name, 1, 80)
+        && isBoundedString(data.staffCode, 1, 32)
+        && isBoundedString(data.email, 0, 160)
+        && data.role is string
+        && (data.role == 'boss' || data.role == 'manager' || data.role == 'sales' || data.role == 'merchandiser' || data.role == 'finance')
+        && isBoundedString(data.department, 0, 80)
+        && isBoundedString(data.regionFocus, 0, 80)
+        && isBoundedString(data.language, 0, 60)
+        && data.active is bool
+        && data.roundRobinOrder is int && data.roundRobinOrder >= 0 && data.roundRobinOrder <= 10000
+        && isBoundedString(data.createdAt, 1, 64);
+    }
+
+    function isValidDealer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'partnerCode', 'name', 'contactPerson', 'whatsapp',
+          'country', 'region', 'lockDays', 'commissionType', 'commissionRate',
+          'referralSlug', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'partnerCode', 'name', 'contactPerson', 'whatsapp',
+          'country', 'region', 'lockDays', 'commissionType', 'commissionRate',
+          'referralSlug', 'status', 'createdAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.partnerCode, 1, 40)
+        && isBoundedString(data.name, 1, 120)
+        && isBoundedString(data.contactPerson, 1, 80)
+        && isBoundedString(data.whatsapp, 0, 40)
+        && isBoundedString(data.country, 1, 80)
+        && isBoundedString(data.region, 0, 80)
+        && data.lockDays is int && data.lockDays >= 1 && data.lockDays <= 3650
+        && isCommissionType(data.commissionType)
+        && data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 100
+        && isBoundedString(data.referralSlug, 3, 64)
+        && (data.status == 'active' || data.status == 'paused')
+        && isBoundedString(data.createdAt, 1, 64);
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'ownerId', 'source', 'customerName', 'whatsapp', 'country',
+          'categories', 'status', 'assignedStaffId', 'assignedStaffName',
+          'channelOwnerType', 'channelOwnerId', 'channelOwnerName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'source', 'customerName', 'companyName', 'whatsapp',
+          'whatsappNormalized', 'phone', 'email', 'socialId', 'country',
+          'destinationPort', 'categories', 'status', 'assignedStaffId',
+          'assignedStaffName', 'channelOwnerType', 'channelOwnerId',
+          'channelOwnerName', 'referrerCustomerId', 'assignedAt',
+          'acceptDeadlineAt', 'invalidReason', 'notes', 'createdAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && (data.source == 'facebook' || data.source == 'instagram' || data.source == 'referral' || data.source == 'dealer_report' || data.source == 'dealer_form' || data.source == 'manual')
+        && isBoundedString(data.customerName, 1, 120)
+        && isOptionalBoundedString(data, 'companyName', 160)
+        && isBoundedString(data.whatsapp, 1, 40)
+        && isOptionalBoundedString(data, 'whatsappNormalized', 32)
+        && isOptionalBoundedString(data, 'phone', 40)
+        && isOptionalBoundedString(data, 'email', 160)
+        && isOptionalBoundedString(data, 'socialId', 120)
+        && isBoundedString(data.country, 1, 80)
+        && isOptionalBoundedString(data, 'destinationPort', 80)
+        && data.categories is list && data.categories.size() <= 10
+        && (data.status == 'unassigned' || data.status == 'assigned' || data.status == 'converted' || data.status == 'invalid')
+        && isBoundedString(data.assignedStaffId, 0, 128)
+        && isBoundedString(data.assignedStaffName, 0, 80)
+        && (data.channelOwnerType == 'hq_ads' || data.channelOwnerType == 'referral' || data.channelOwnerType == 'dealer' || data.channelOwnerType == 'organic')
+        && isBoundedString(data.channelOwnerId, 0, 128)
+        && isBoundedString(data.channelOwnerName, 0, 120)
+        && isOptionalBoundedString(data, 'referrerCustomerId', 128)
+        && isOptionalBoundedString(data, 'assignedAt', 64)
+        && isOptionalBoundedString(data, 'acceptDeadlineAt', 64)
+        && isOptionalBoundedString(data, 'invalidReason', 200)
+        && isOptionalBoundedString(data, 'notes', 1000)
+        && isBoundedString(data.createdAt, 1, 64);
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerCode', 'name', 'whatsapp', 'country',
+          'destinationPort', 'poolStatus', 'stage', 'depositPaid',
+          'permanentProtected', 'lastFollowAt', 'followUpWarning', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerCode', 'name', 'companyName', 'whatsapp',
+          'whatsappNormalized', 'phone', 'phoneNormalized', 'email', 'socialId',
+          'country', 'destinationPort', 'preferredCategories', 'contacts',
+          'poolStatus', 'salesOwnerId', 'salesOwnerName', 'coSalesOwnerId',
+          'coSalesOwnerName', 'splitRatio', 'channelOwnerType', 'channelOwnerId',
+          'channelOwnerName', 'dealerLockUntil', 'referrerCustomerId', 'stage',
+          'estimatedValueUsd', 'depositPaid', 'permanentProtected',
+          'lastFollowAt', 'firstFollowedAt', 'followUpWarning',
+          'droppedFromStaffId', 'cooldownUntil', 'showroomVisited',
+          'showroomVisitDate', 'createdAt', 'updatedAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.customerCode, 1, 40)
+        && isBoundedString(data.name, 1, 120)
+        && isOptionalBoundedString(data, 'companyName', 160)
+        && isBoundedString(data.whatsapp, 1, 40)
+        && isOptionalBoundedString(data, 'whatsappNormalized', 32)
+        && isOptionalBoundedString(data, 'phone', 40)
+        && isOptionalBoundedString(data, 'phoneNormalized', 32)
+        && isOptionalBoundedString(data, 'email', 160)
+        && isOptionalBoundedString(data, 'socialId', 120)
+        && isBoundedString(data.country, 1, 80)
+        && isBoundedString(data.destinationPort, 0, 80)
+        && (!('preferredCategories' in data) || (data.preferredCategories is list && data.preferredCategories.size() <= 12))
+        && (!('contacts' in data) || (data.contacts is list && data.contacts.size() <= 20))
+        && (data.poolStatus == 'private' || data.poolStatus == 'public')
+        && isOptionalBoundedString(data, 'salesOwnerId', 128)
+        && isOptionalBoundedString(data, 'salesOwnerName', 80)
+        && isOptionalBoundedString(data, 'coSalesOwnerId', 128)
+        && isOptionalBoundedString(data, 'coSalesOwnerName', 80)
+        && isOptionalBoundedString(data, 'splitRatio', 32)
+        && (!('channelOwnerType' in data) || (data.channelOwnerType == 'hq_ads' || data.channelOwnerType == 'referral' || data.channelOwnerType == 'dealer' || data.channelOwnerType == 'organic'))
+        && isOptionalBoundedString(data, 'channelOwnerId', 128)
+        && isOptionalBoundedString(data, 'channelOwnerName', 120)
+        && isOptionalBoundedString(data, 'dealerLockUntil', 64)
+        && isOptionalBoundedString(data, 'referrerCustomerId', 128)
+        && data.stage is int && data.stage >= 1 && data.stage <= 8
+        && (!('estimatedValueUsd' in data) || (data.estimatedValueUsd is number && data.estimatedValueUsd >= 0 && data.estimatedValueUsd <= 100000000))
+        && data.depositPaid is bool
+        && data.permanentProtected is bool
+        && isBoundedString(data.lastFollowAt, 0, 64)
+        && isOptionalBoundedString(data, 'firstFollowedAt', 64)
+        && data.followUpWarning is bool
+        && isOptionalBoundedString(data, 'droppedFromStaffId', 128)
+        && isOptionalBoundedString(data, 'cooldownUntil', 64)
+        && (!('showroomVisited' in data) || data.showroomVisited is bool)
+        && isOptionalBoundedString(data, 'showroomVisitDate', 64)
+        && isBoundedString(data.createdAt, 1, 64)
+        && isOptionalBoundedString(data, 'updatedAt', 64);
+    }
+
+    function isValidFollowUp(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerId', 'customerName', 'staffId', 'staffName',
+          'type', 'content', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerId', 'customerName', 'staffId', 'staffName',
+          'type', 'content', 'nextFollowDate', 'attachmentLabel',
+          'attachmentDataUrl', 'createdAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && isSafeDocIdSegment(data.customerId, 128)
+        && isBoundedString(data.customerName, 1, 120)
+        && isBoundedString(data.staffId, 0, 128)
+        && isBoundedString(data.staffName, 1, 80)
+        && (data.type == 'whatsapp' || data.type == 'call' || data.type == 'showroom_visit' || data.type == 'quote' || data.type == 'sample' || data.type == 'system')
+        && isBoundedString(data.content, 1, 2000)
+        && isOptionalBoundedString(data, 'nextFollowDate', 64)
+        && isOptionalBoundedString(data, 'attachmentLabel', 160)
+        && isOptionalBoundedString(data, 'attachmentDataUrl', 400000)
+        && isBoundedString(data.createdAt, 1, 64);
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'orderNo', 'customerId', 'customerName', 'country',
+          'destinationPort', 'salesOwnerId', 'salesOwnerName', 'stage',
+          'contractAmountUsd', 'costAmountUsd', 'depositAmountUsd',
+          'depositPaid', 'balanceAmountUsd', 'balancePaid',
+          'procurementItems', 'allGoodsArrived', 'containerType',
+          'shippingStatus', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'orderNo', 'customerId', 'customerName', 'country',
+          'destinationPort', 'salesOwnerId', 'salesOwnerName', 'coSalesOwnerId',
+          'splitRatio', 'channelOwnerId', 'channelOwnerName', 'stage',
+          'contractAmountUsd', 'costAmountUsd', 'depositAmountUsd',
+          'depositPaid', 'depositPaidAt', 'depositVoucherNo',
+          'balanceAmountUsd', 'balancePaid', 'balancePaidAt',
+          'balanceVoucherNo', 'procurementItems', 'allGoodsArrived',
+          'containerType', 'containerNo', 'loadingDate', 'shippingLine',
+          'blNumber', 'etaDate', 'shippingStatus', 'createdAt', 'updatedAt'
+        ])
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.orderNo, 1, 40)
+        && isSafeDocIdSegment(data.customerId, 128)
+        && isBoundedString(data.customerName, 1, 120)
+        && isBoundedString(data.country, 1, 80)
+        && isBoundedString(data.destinationPort, 0, 80)
+        && isBoundedString(data.salesOwnerId, 0, 128)
+        && isBoundedString(data.salesOwnerName, 0, 80)
+        && isOptionalBoundedString(data, 'coSalesOwnerId', 128)
+        && isOptionalBoundedString(data, 'splitRatio', 32)
+        && isOptionalBoundedString(data, 'channelOwnerId', 128)
+        && isOptionalBoundedString(data, 'channelOwnerName', 120)
+        && data.stage is int && data.stage >= 1 && data.stage <= 8
+        && data.contractAmountUsd is number && data.contractAmountUsd >= 0 && data.contractAmountUsd <= 100000000
+        && data.costAmountUsd is number && data.costAmountUsd >= 0 && data.costAmountUsd <= 100000000
+        && data.depositAmountUsd is number && data.depositAmountUsd >= 0 && data.depositAmountUsd <= 100000000
+        && data.depositPaid is bool
+        && isOptionalBoundedString(data, 'depositPaidAt', 64)
+        && isOptionalBoundedString(data, 'depositVoucherNo', 80)
+        && data.balanceAmountUsd is number && data.balanceAmountUsd >= 0 && data.balanceAmountUsd <= 100000000
+        && data.balancePaid is bool
+        && isOptionalBoundedString(data, 'balancePaidAt', 64)
+        && isOptionalBoundedString(data, 'balanceVoucherNo', 80)
+        && data.procurementItems is list && data.procurementItems.size() <= 40
+        && data.allGoodsArrived is bool
+        && isBoundedString(data.containerType, 1, 24)
+        && isOptionalBoundedString(data, 'containerNo', 40)
+        && isOptionalBoundedString(data, 'loadingDate', 32)
+        && isOptionalBoundedString(data, 'shippingLine', 80)
+        && isOptionalBoundedString(data, 'blNumber', 64)
+        && isOptionalBoundedString(data, 'etaDate', 32)
+        && (data.shippingStatus == 'preparing' || data.shippingStatus == 'ready_for_balance' || data.shippingStatus == 'booked' || data.shippingStatus == 'loaded' || data.shippingStatus == 'shipped' || data.shippingStatus == 'arrived_port' || data.shippingStatus == 'completed')
+        && isBoundedString(data.createdAt, 1, 64)
+        && isOptionalBoundedString(data, 'updatedAt', 64);
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /system_settings/{settingId} {
+      allow get: if isDocOwner() && settingId == 'settings_' + request.auth.uid;
+      allow list: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && settingId == 'settings_' + request.auth.uid
+        && isValidSystemSettings(request.resource.data);
+      allow update: if isDocOwner()
+        && settingId == 'settings_' + request.auth.uid
+        && isValidSystemSettings(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId']);
+      allow delete: if false;
+    }
+
+    match /team_members/{memberId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidTeamMember(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidTeamMember(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'staffCode', 'createdAt']);
+      allow delete: if false;
+    }
+
+    match /dealers/{dealerId} {
+      allow get, list: if isDocOwner();
+      allow create: if false;
+      allow update: if isDocOwner()
+        && isValidDealer(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'partnerCode', 'referralSlug', 'createdAt']);
+      allow delete: if false;
+    }
+
+    match /leads/{leadId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && request.resource.data.status == 'unassigned'
+        && request.resource.data.channelOwnerType != 'dealer'
+        && request.resource.data.channelOwnerId == ''
+        && request.resource.data.assignedStaffId == ''
+        && request.resource.data.assignedStaffName == ''
+        && request.resource.data.get('referrerCustomerId', '') == ''
+        && isValidLead(request.resource.data);
+      allow update: if isDocOwner()
+        && isValidLead(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'source', 'createdAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'invalidReason'])
+        && (resource.data.status == 'unassigned' || resource.data.status == 'assigned')
+        && request.resource.data.status == 'invalid'
+        && isBoundedString(request.resource.data.invalidReason, 1, 200);
+      allow delete: if false;
+    }
+
+    match /customers/{customerId} {
+      allow get, list: if isDocOwner();
+      allow create: if false;
+      allow update: if isDocOwner()
+        && resource.data.poolStatus == 'private'
+        && isValidCustomer(request.resource.data)
+        && areImmutableFieldsUnchanged([
+          'ownerId', 'customerCode', 'poolStatus', 'salesOwnerId', 'salesOwnerName',
+          'coSalesOwnerId', 'coSalesOwnerName', 'splitRatio', 'channelOwnerType',
+          'channelOwnerId', 'channelOwnerName', 'dealerLockUntil',
+          'referrerCustomerId', 'depositPaid', 'permanentProtected',
+          'droppedFromStaffId', 'cooldownUntil', 'createdAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'stage', 'lastFollowAt', 'firstFollowedAt', 'followUpWarning',
+          'showroomVisited', 'showroomVisitDate', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /follow_ups/{followUpId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidFollowUp(request.resource.data)
+        && exists(/databases/$(database)/documents/customers/$(request.resource.data.customerId))
+        && get(/databases/$(database)/documents/customers/$(request.resource.data.customerId)).data.ownerId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /disputes/{disputeId} {
+      allow get, list: if isDocOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if isDocOwner();
+      allow create: if isCreatingOwnDoc()
+        && isValidOrder(request.resource.data)
+        && request.resource.data.depositPaid == false
+        && request.resource.data.balancePaid == false
+        && request.resource.data.allGoodsArrived == false
+        && request.resource.data.shippingStatus == 'preparing'
+        && request.resource.data.stage == 4
+        && request.resource.data.depositAmountUsd <= request.resource.data.contractAmountUsd
+        && request.resource.data.balanceAmountUsd <= request.resource.data.contractAmountUsd
+        && request.resource.data.get('depositPaidAt', '') == ''
+        && request.resource.data.get('depositVoucherNo', '') == ''
+        && request.resource.data.get('balancePaidAt', '') == ''
+        && request.resource.data.get('balanceVoucherNo', '') == ''
+        && exists(/databases/$(database)/documents/customers/$(request.resource.data.customerId))
+        && get(/databases/$(database)/documents/customers/$(request.resource.data.customerId)).data.ownerId == request.auth.uid
+        && request.resource.data.get('channelOwnerId', '') == get(/databases/$(database)/documents/customers/$(request.resource.data.customerId)).data.get('channelOwnerId', '');
+      allow update: if isDocOwner()
+        && isValidOrder(request.resource.data)
+        && areImmutableFieldsUnchanged([
+          'ownerId', 'orderNo', 'customerId', 'customerName', 'country',
+          'destinationPort', 'salesOwnerId', 'salesOwnerName', 'coSalesOwnerId',
+          'splitRatio', 'channelOwnerId', 'channelOwnerName',
+          'contractAmountUsd', 'costAmountUsd', 'depositAmountUsd',
+          'depositPaid', 'depositPaidAt', 'depositVoucherNo',
+          'balanceAmountUsd', 'balancePaid', 'balancePaidAt',
+          'balanceVoucherNo', 'createdAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'procurementItems', 'allGoodsArrived', 'containerNo', 'loadingDate',
+          'shippingLine', 'blNumber', 'etaDate', 'shippingStatus', 'stage', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /settlements/{settlementId} {
+      allow get, list: if isDocOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if isDocOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
